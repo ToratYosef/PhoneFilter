@@ -1,0 +1,16 @@
+node_modules
+.DS_Store
+# Keep environment variables out of version control
+.env
+
+/generated/prisma
+.next
+dev.db
+dev.db-*
+.env
+.env.*
+*.db
+node_modules
+.next
+/root/Blocky
+/var/log

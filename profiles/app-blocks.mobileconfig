@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>PayloadContent</key>
+  <array>
+    <dict>
+      <key>PayloadType</key>
+      <string>com.apple.applicationaccess</string>
+      <key>PayloadVersion</key>
+      <integer>1</integer>
+      <key>PayloadIdentifier</key>
+      <string>com.secondhandcell.appblocks.restrictions</string>
+      <key>PayloadUUID</key>
+      <string>22222222-2222-4222-8222-222222222222</string>
+      <key>PayloadDisplayName</key>
+      <string>App Blocks</string>
+
+      <key>blockedAppBundleIDs</key>
+      <array>
+        <string>com.toyopagroup.picaboo</string>
+        <string>com.burbn.instagram</string>
+        <string>com.zhiliaoapp.musically</string>
+        <string>com.cardify.tinder</string>
+        <string>com.facebook.Facebook</string>
+        <string>com.facebook.Messenger</string>
+        <string>com.reddit.Reddit</string>
+        <string>com.google.ios.youtube</string>
+      </array>
+
+      <key>allowAppRemoval</key>
+      <false/>
+      <key>allowInstallingApps</key>
+      <true/>
+    </dict>
+  </array>
+
+  <key>PayloadType</key>
+  <string>Configuration</string>
+  <key>PayloadVersion</key>
+  <integer>1</integer>
+  <key>PayloadIdentifier</key>
+  <string>com.secondhandcell.appblocks</string>
+  <key>PayloadUUID</key>
+  <string>33333333-3333-4333-8333-333333333333</string>
+  <key>PayloadDisplayName</key>
+  <string>SecondHandCell App Blocks</string>
+  <key>PayloadOrganization</key>
+  <string>SecondHandCell</string>
+  <key>PayloadDescription</key>
+  <string>Blocks selected apps on a supervised iPhone or iPad.</string>
+  <key>PayloadRemovalDisallowed</key>
+  <true/>
+</dict>
+</plist>

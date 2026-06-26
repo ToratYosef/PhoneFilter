@@ -1,0 +1,606 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum DeviceStatus {
+  ACTIVE
+  DISABLED
+  LOST
+  ARCHIVED
+}
+
+enum DefaultPolicy {
+  ALLOWED
+  BLOCKED
+}
+
+enum PolicyStatus {
+  ALLOWED
+  BLOCKED
+  REQUESTED
+  PENDING
+  DENIED
+}
+
+enum RequestType {
+  APP_REQUEST
+  WEBSITE_REQUEST
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  DENIED
+  CANCELLED
+}
+
+enum TargetType {
+  APP
+  WEBSITE
+}
+
+enum PolicyAction {
+  ALLOW
+  BLOCK
+  SYNC
+}
+
+enum PolicyChangeStatus {
+  QUEUED
+  SENT
+  MOCK_SENT
+  INSTALLED
+  FAILED
+}
+
+enum DnsStatus {
+  ALLOWED
+  BLOCKED
+}
+
+enum DomainBlockReason {
+  USER_WEBSITE
+  CATEGORY_SOCIAL
+  CATEGORY_ADULT
+  CATEGORY_GAMBLING
+  ADMIN_DENYLIST
+  ADS_TRACKERS
+  MALWARE
+  PHISHING
+  TELEMETRY
+  CDN
+  UNKNOWN
+}
+
+enum DnsPolicyAction {
+  ALLOW_DOMAIN
+  BLOCK_DOMAIN
+  SYNC_DNS
+}
+
+enum WebsitePolicyScope {
+  GLOBAL
+  USER
+  DEVICE
+}
+
+enum WebsitePolicyAction {
+  ALLOW
+  BLOCK
+}
+
+enum WebsitePolicySource {
+  ADMIN
+  REQUEST_APPROVAL
+  REQUEST_DENIAL
+  SYSTEM
+}
+
+enum CategoryEnforcementMode {
+  GLOBAL_BLOCKLIST
+  PER_CLIENT_RULES
+}
+
+enum MdmEnrollmentStatus {
+  UNENROLLED
+  ENROLLED
+  NEEDS_SUPERVISION
+  ERROR
+}
+
+enum MdmCommandStatus {
+  QUEUED
+  SENT
+  ACKNOWLEDGED
+  FAILED
+  ERROR
+}
+
+enum MdmCommandType {
+  APP_RESTRICTIONS
+  PUSH_RESTRICTIONS
+  SYNC_STATUS
+  DEVICE_INFO
+  CLEAR_PENDING
+  INSTALL_PROFILE
+}
+
+enum DeviceSetupStatus {
+  NEEDS_ENROLLMENT_PROFILE
+  PROFILE_DOWNLOADED
+  WAITING_FOR_ENROLLMENT
+  ENROLLED
+  MANAGED_PROFILES_PUSHED
+  COMPLETE
+  ERROR
+}
+
+enum DeviceProfileType {
+  DNS_WEBCLIP_HELPER
+  MDM_ENROLLMENT
+}
+
+enum BackgroundJobType {
+  DNS_CONFIG_SYNC
+  USER_SETUP_SYNC
+}
+
+enum BackgroundJobStatus {
+  QUEUED
+  RUNNING
+  COMPLETE
+  FAILED
+}
+
+enum BlockyClientIdentifierMode {
+  CLIENT_LOOKUP
+  DIRECT
+}
+
+model User {
+  id             String                @id @default(cuid())
+  username       String                @unique
+  displayName    String
+  email          String                @unique
+  role           Role                  @default(USER)
+  isActive       Boolean               @default(true)
+  devices        Device[]              @relation("DeviceOwner")
+  appPolicies    DeviceAppPolicy[]     @relation("AppPolicyUpdater")
+  websitePolicies DeviceWebsitePolicy[] @relation("WebsitePolicyUpdater")
+  requests       AccessRequest[]       @relation("RequestUser")
+  decisions      AccessRequest[]       @relation("RequestDecider")
+  auditLogs      AuditLog[]            @relation("AuditActor")
+  categoryPolicies DeviceCategoryPolicy[] @relation("DeviceCategoryPolicyCreator")
+  websitePolicyRules WebsitePolicyRule[] @relation("WebsitePolicyRuleUser")
+  createdWebsitePolicyRules WebsitePolicyRule[] @relation("WebsitePolicyRuleCreator")
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  @@index([role, isActive])
+}
+
+model Device {
+  id                String                @id @default(cuid())
+  ownerUserId       String
+  owner             User                  @relation("DeviceOwner", fields: [ownerUserId], references: [id])
+  deviceName        String
+  deviceCode        String                @unique
+  enrollmentToken   String                @unique
+  serialNumber      String?               @unique
+  udid              String?               @unique
+  platform          String                @default("iOS")
+  adguardClientName String?
+  adguardClientId   String?               @unique
+  blockyClientName  String?
+  blockyClientIdentifiers Json?
+  blockyClientIdentifierMode BlockyClientIdentifierMode @default(CLIENT_LOOKUP)
+  blockyInstanceHostname String?          @unique
+  blockyInstancePort Int?                 @unique
+  blockyInstanceConfigPath String?
+  blockyInstanceLogPath String?
+  blockyConfigExists Boolean              @default(false)
+  blockyConfigValid Boolean               @default(false)
+  blockyServiceRunning Boolean            @default(false)
+  blockyDnsHealthy Boolean                @default(false)
+  blockyDohHealthy Boolean                @default(false)
+  blockyWildcardBlocked Boolean           @default(false)
+  blockyLastRebuiltAt DateTime?
+  blockyLastSyncedAt DateTime?
+  blockyLastValidatedAt DateTime?
+  blockyLastHealthCheckAt DateTime?
+  blockyLastSyncStatus PolicyChangeStatus @default(QUEUED)
+  blockyLastSyncError String?
+  blockyLastValidationMessage String?
+  blockyLastDohMessage String?
+  blockyLastDnsMessage String?
+  blockyLastWildcardTestDomain String?
+  blockyLastWildcardTestResult String?
+  blockyLogLastImportedAt DateTime?
+  blockyLogImportError String?
+  mdmEnrolled       Boolean               @default(false)
+  supervised        Boolean               @default(false)
+  mdmProvider       String?               @default("micromdm")
+  mdmEnrollmentStatus MdmEnrollmentStatus @default(UNENROLLED)
+  mdmUdid           String?               @unique
+  mdmTopic          String?
+  pushMagic         String?
+  deviceToken       String?
+  mdmPushMagic      String?
+  mdmToken          String?
+  unlockToken       String?
+  lastMdmCheckIn    DateTime?
+  mdmLastCheckIn    DateTime?
+  lastMdmPush       DateTime?
+  mdmStatus         MdmEnrollmentStatus   @default(UNENROLLED)
+  setupStatus       DeviceSetupStatus     @default(NEEDS_ENROLLMENT_PROFILE)
+  dnsPayloadStatus  PolicyChangeStatus    @default(QUEUED)
+  webClipPayloadStatus PolicyChangeStatus @default(QUEUED)
+  dnsPayloadCommandUuid String?
+  webClipCommandUuid String?
+  setupError        String?
+  lastMdmPushAt     DateTime?
+  userSetupCompleted Boolean              @default(false)
+  userSetupCompletedAt DateTime?
+  status            DeviceStatus          @default(ACTIVE)
+  appPolicies       DeviceAppPolicy[]
+  websitePolicies   DeviceWebsitePolicy[]
+  requests          AccessRequest[]
+  policyChanges     PolicyChange[]
+  dnsPolicyChanges  DnsPolicyChange[]
+  dnsQueries        DnsQuery[]
+  profiles          DeviceProfile[]
+  categoryPolicies  DeviceCategoryPolicy[]
+  websitePolicyRules WebsitePolicyRule[]
+  mdmCommands       MdmCommand[]
+  backgroundJobs    BackgroundJob[]
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+
+  @@index([ownerUserId, status])
+  @@index([mdmEnrolled, supervised, mdmStatus])
+  @@index([mdmProvider, mdmEnrollmentStatus])
+  @@index([setupStatus])
+  @@index([blockyClientIdentifierMode])
+  @@index([blockyInstanceHostname])
+}
+
+model App {
+  id            String            @id @default(cuid())
+  name          String
+  bundleId      String            @unique
+  appStoreId    String?           @unique
+  category      String
+  iconUrl       String?
+  description   String?
+  defaultPolicy DefaultPolicy
+  policies      DeviceAppPolicy[]
+  requests      AccessRequest[]
+  domainMappings AppDomainMapping[]
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@index([category, defaultPolicy])
+}
+
+model Website {
+  id            String                @id @default(cuid())
+  domain        String                @unique
+  category      String
+  description   String?
+  defaultPolicy DefaultPolicy
+  policies      DeviceWebsitePolicy[]
+  requests      AccessRequest[]
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+
+  @@index([category, defaultPolicy])
+}
+
+model DeviceAppPolicy {
+  id          String       @id @default(cuid())
+  deviceId    String
+  appId       String
+  status      PolicyStatus
+  updatedById String?
+  device      Device       @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  app         App          @relation(fields: [appId], references: [id], onDelete: Cascade)
+  updatedBy   User?        @relation("AppPolicyUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@unique([deviceId, appId])
+  @@index([status])
+  @@index([updatedById])
+}
+
+model MdmCommand {
+  id             String           @id @default(cuid())
+  deviceId       String
+  commandUuid    String           @unique
+  type           MdmCommandType
+  commandType    String?
+  status         MdmCommandStatus @default(QUEUED)
+  payload        Json?
+  response       Json?
+  error          String?
+  sentAt         DateTime?
+  acknowledgedAt DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  device         Device           @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([deviceId, status, createdAt])
+  @@index([type, status])
+}
+
+model BackgroundJob {
+  id          String              @id @default(cuid())
+  type        BackgroundJobType
+  status      BackgroundJobStatus @default(QUEUED)
+  deviceId    String?
+  payload     Json?
+  error       String?
+  attempts    Int                 @default(0)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  startedAt   DateTime?
+  completedAt DateTime?
+  device      Device?             @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([type, status, createdAt])
+  @@index([deviceId, type, status])
+  @@index([status, createdAt])
+}
+
+model DeviceWebsitePolicy {
+  id          String       @id @default(cuid())
+  deviceId    String
+  websiteId   String
+  status      PolicyStatus
+  updatedById String?
+  device      Device       @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  website     Website      @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  updatedBy   User?        @relation("WebsitePolicyUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@unique([deviceId, websiteId])
+  @@index([status])
+  @@index([updatedById])
+}
+
+model AccessRequest {
+  id          String        @id @default(cuid())
+  type        RequestType
+  userId      String
+  deviceId    String
+  appId       String?
+  websiteId   String?
+  reason      String
+  status      RequestStatus @default(PENDING)
+  adminNote   String?
+  decidedById String?
+  decidedAt   DateTime?
+  user        User          @relation("RequestUser", fields: [userId], references: [id])
+  device      Device        @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  app         App?          @relation(fields: [appId], references: [id], onDelete: SetNull)
+  website     Website?      @relation(fields: [websiteId], references: [id], onDelete: SetNull)
+  decidedBy   User?         @relation("RequestDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([userId, status])
+  @@index([deviceId, status])
+  @@index([type, status])
+  @@index([appId])
+  @@index([websiteId])
+  @@map("Request")
+}
+
+model PolicyChange {
+  id         String             @id @default(cuid())
+  deviceId   String
+  targetType TargetType
+  targetId   String
+  action     PolicyAction
+  status     PolicyChangeStatus @default(QUEUED)
+  metadata   Json?
+  device     Device             @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  createdAt  DateTime           @default(now())
+
+  @@index([deviceId, targetType, targetId])
+  @@index([status, createdAt])
+}
+
+model DnsPolicyChange {
+  id         String             @id @default(cuid())
+  deviceId   String
+  domain     String
+  action     DnsPolicyAction
+  status     PolicyChangeStatus @default(QUEUED)
+  metadata   Json?
+  device     Device             @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  createdAt  DateTime           @default(now())
+
+  @@index([deviceId, domain])
+  @@index([action, status, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  targetType String
+  targetId   String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([targetType, targetId])
+}
+
+model DnsQuery {
+  id            String            @id @default(cuid())
+  importKey     String?           @unique
+  source        String            @default("phonefilter")
+  deviceId      String
+  device        Device            @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  domain        String
+  status        DnsStatus
+  reason        String?
+  isUserFacing  Boolean           @default(false)
+  isRequestable Boolean           @default(false)
+  blockReason   DomainBlockReason @default(UNKNOWN)
+  clientName    String?
+  deviceCode    String?
+  timestamp     DateTime          @default(now())
+
+  @@index([deviceId, timestamp])
+  @@index([domain, status])
+  @@index([isRequestable, status, timestamp])
+  @@index([blockReason, timestamp])
+  @@index([status, timestamp])
+  @@index([source, timestamp])
+}
+
+model DeviceProfile {
+  id                String   @id @default(cuid())
+  deviceId          String
+  device            Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  profileType       DeviceProfileType @default(DNS_WEBCLIP_HELPER)
+  profileName       String
+  profileIdentifier String
+  profileXml        String
+  version           Int      @default(1)
+  downloadedAt      DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([deviceId, createdAt])
+  @@index([deviceId, profileType, createdAt])
+  @@index([profileIdentifier])
+}
+
+model FilterCategory {
+  id                String                 @id @default(cuid())
+  key               String                 @unique
+  name              String
+  description       String
+  approxDomainCount Int                    @default(0)
+  cachedDomains     Json?
+  sourceMetadata    Json?
+  cachedDomainCount Int                    @default(0)
+  lastSyncedAt      DateTime?
+  devicePolicies    DeviceCategoryPolicy[]
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+
+  @@index([key])
+}
+
+model CategoryBlocklistSource {
+  id            String   @id @default(cuid())
+  categoryName  String
+  url           String
+  lastFetchedAt DateTime?
+  contentHash   String?
+  domainCount   Int      @default(0)
+  enabled       Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([categoryName, url])
+  @@index([categoryName, enabled])
+  @@index([url])
+}
+
+model CategoryDomainCache {
+  id           String   @id @default(cuid())
+  categoryName String
+  domain       String
+  sourceUrl    String
+  createdAt    DateTime @default(now())
+
+  @@unique([categoryName, domain, sourceUrl])
+  @@index([categoryName, domain])
+  @@index([sourceUrl])
+}
+
+model DeviceCategoryPolicy {
+  id              String                  @id @default(cuid())
+  deviceId        String
+  categoryId      String
+  categoryName    String
+  enabled         Boolean                 @default(true)
+  enforcementMode CategoryEnforcementMode @default(PER_CLIENT_RULES)
+  blocklistUrls   Json?
+  syncedToAdGuard Boolean                 @default(false)
+  syncMessage     String?
+  createdById     String?
+  lastSyncedAt    DateTime?
+  device          Device                  @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  category        FilterCategory          @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  createdBy       User?                   @relation("DeviceCategoryPolicyCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+
+  @@unique([deviceId, categoryId])
+  @@unique([deviceId, categoryName])
+  @@index([deviceId, enabled])
+  @@index([categoryId, enabled])
+  @@index([categoryName, enabled])
+  @@index([createdById])
+}
+
+model WebsitePolicyRule {
+  id           String                @id @default(cuid())
+  scope        WebsitePolicyScope
+  userId       String?
+  deviceId     String?
+  domain       String
+  action       WebsitePolicyAction
+  source       WebsitePolicySource   @default(ADMIN)
+  note         String?
+  syncStatus   PolicyChangeStatus    @default(QUEUED)
+  syncMessage  String?
+  lastSyncedAt DateTime?
+  user         User?                 @relation("WebsitePolicyRuleUser", fields: [userId], references: [id], onDelete: Cascade)
+  device       Device?               @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  createdById  String?
+  createdBy    User?                 @relation("WebsitePolicyRuleCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+
+  @@index([scope, action])
+  @@index([domain, action])
+  @@index([userId])
+  @@index([deviceId])
+  @@index([source])
+}
+
+model AppDomainMapping {
+  id        String   @id @default(cuid())
+  appId     String
+  domain    String
+  app       App      @relation(fields: [appId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([appId, domain])
+  @@index([domain])
+}

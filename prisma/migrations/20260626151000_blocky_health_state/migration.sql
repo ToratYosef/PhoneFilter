@@ -1,0 +1,17 @@
+ALTER TABLE "Device" ADD COLUMN "blockyConfigExists" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "Device" ADD COLUMN "blockyConfigValid" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "Device" ADD COLUMN "blockyServiceRunning" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "Device" ADD COLUMN "blockyDnsHealthy" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "Device" ADD COLUMN "blockyDohHealthy" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "Device" ADD COLUMN "blockyWildcardBlocked" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "Device" ADD COLUMN "blockyLastRebuiltAt" DATETIME;
+ALTER TABLE "Device" ADD COLUMN "blockyLastSyncedAt" DATETIME;
+ALTER TABLE "Device" ADD COLUMN "blockyLastValidatedAt" DATETIME;
+ALTER TABLE "Device" ADD COLUMN "blockyLastHealthCheckAt" DATETIME;
+ALTER TABLE "Device" ADD COLUMN "blockyLastSyncStatus" TEXT NOT NULL DEFAULT 'QUEUED';
+ALTER TABLE "Device" ADD COLUMN "blockyLastSyncError" TEXT;
+ALTER TABLE "Device" ADD COLUMN "blockyLastValidationMessage" TEXT;
+ALTER TABLE "Device" ADD COLUMN "blockyLastDohMessage" TEXT;
+ALTER TABLE "Device" ADD COLUMN "blockyLastDnsMessage" TEXT;
+ALTER TABLE "Device" ADD COLUMN "blockyLastWildcardTestDomain" TEXT;
+ALTER TABLE "Device" ADD COLUMN "blockyLastWildcardTestResult" TEXT;

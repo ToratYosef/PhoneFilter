@@ -1,0 +1,2 @@
+-- SQLite stores Prisma enum values as TEXT, so adding DNS_CONFIG_SYNC does not
+-- require a table rewrite. This migration documents the app-level enum change.
